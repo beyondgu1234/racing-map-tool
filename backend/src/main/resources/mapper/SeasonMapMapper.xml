@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.racingmap.mapper.SeasonMapMapper">
+
+    <resultMap id="BaseResultMap" type="com.racingmap.entity.SeasonMap">
+        <id column="id" property="id"/>
+        <result column="season_id" property="seasonId"/>
+        <result column="map_id" property="mapId"/>
+        <result column="is_new_map" property="isNewMap"/>
+        <result column="new_map_bonus" property="newMapBonus"/>
+        <result column="created_at" property="createdAt"/>
+        <result column="updated_at" property="updatedAt"/>
+        <result column="season_name" property="seasonName"/>
+        <result column="map_name" property="mapName"/>
+        <result column="map_region" property="mapRegion"/>
+    </resultMap>
+
+    <sql id="baseSelect">
+        SELECT sm.*,
+               s.name AS season_name,
+               m.name AS map_name,
+               m.region AS map_region
+        FROM season_map sm
+        LEFT JOIN season s ON sm.season_id = s.id
+        LEFT JOIN map m ON sm.map_id = m.id
+    </sql>
+
+    <select id="findBySeasonId" resultMap="BaseResultMap">
+        <include refid="baseSelect"/>
+        WHERE sm.season_id = #{seasonId}
+        ORDER BY m.name ASC
+    </select>
+
+    <select id="findBySeasonAndMap" resultMap="BaseResultMap">
+        <include refid="baseSelect"/>
+        WHERE sm.season_id = #{seasonId} AND sm.map_id = #{mapId}
+    </select>
+
+    <select id="findNewMapIdsByActiveSeason" resultType="java.lang.Integer">
+        SELECT sm.map_id
+        FROM season_map sm
+        JOIN season s ON s.id = sm.season_id AND s.is_active = 1
+        WHERE sm.is_new_map = 1
+    </select>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO season_map (season_id, map_id, is_new_map, new_map_bonus)
+        VALUES (#{seasonId}, #{mapId}, IFNULL(#{isNewMap}, 0), IFNULL(#{newMapBonus}, 0))
+    </insert>
+
+    <update id="update">
+        UPDATE season_map
+        SET is_new_map = IFNULL(#{isNewMap}, 0),
+            new_map_bonus = IFNULL(#{newMapBonus}, 0)
+        WHERE id = #{id}
+    </update>
+
+    <insert id="upsert">
+        INSERT INTO season_map (season_id, map_id, is_new_map, new_map_bonus)
+        VALUES (#{seasonId}, #{mapId}, IFNULL(#{isNewMap}, 0), IFNULL(#{newMapBonus}, 0))
+        ON DUPLICATE KEY UPDATE
+            is_new_map = IFNULL(#{isNewMap}, 0),
+            new_map_bonus = IFNULL(#{newMapBonus}, 0)
+    </insert>
+
+    <delete id="deleteById">
+        DELETE FROM season_map WHERE id = #{id}
+    </delete>
+</mapper>

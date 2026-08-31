@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<settings xmlns="http://maven.apache.org/SETTINGS/1.2.0">
+  <!-- 项目内 Maven 设置:使用用户默认本地仓库,避免系统 settings.xml 指向不可写的 D:\repository -->
+  <localRepository>C:\Users\admin\.m2\repository</localRepository>
+</settings>

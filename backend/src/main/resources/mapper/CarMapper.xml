@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.racingmap.mapper.CarMapper">
+
+    <resultMap id="BaseResultMap" type="com.racingmap.entity.Car">
+        <id column="id" property="id"/>
+        <result column="name" property="name"/>
+        <result column="group_id" property="groupId"/>
+        <result column="brand" property="brand"/>
+        <result column="strength" property="strength"/>
+        <result column="popularity" property="popularity"/>
+        <result column="image_url" property="imageUrl"/>
+        <result column="description" property="description"/>
+        <result column="created_at" property="createdAt"/>
+        <result column="updated_at" property="updatedAt"/>
+        <result column="group_name" property="groupName"/>
+    </resultMap>
+
+    <select id="findAll" resultMap="BaseResultMap">
+        SELECT c.*, g.name AS group_name
+        FROM car c
+        LEFT JOIN car_group g ON c.group_id = g.id
+        <if test="onlyWithHighScore">
+            WHERE EXISTS (
+                SELECT 1 FROM score s
+                JOIN score_type st ON s.score_type_id = st.id
+                WHERE s.car_id = c.id AND st.is_high_score = 1
+            )
+        </if>
+        ORDER BY c.strength DESC, c.popularity DESC, c.name ASC
+    </select>
+
+    <select id="findById" resultMap="BaseResultMap">
+        SELECT c.*, g.name AS group_name
+        FROM car c
+        LEFT JOIN car_group g ON c.group_id = g.id
+        WHERE c.id = #{id}
+    </select>
+
+    <select id="findByName" resultMap="BaseResultMap">
+        SELECT c.*, g.name AS group_name
+        FROM car c
+        LEFT JOIN car_group g ON c.group_id = g.id
+        WHERE c.name = #{name} LIMIT 1
+    </select>
+
+    <select id="findByGroupId" resultMap="BaseResultMap">
+        SELECT c.*, g.name AS group_name
+        FROM car c
+        LEFT JOIN car_group g ON c.group_id = g.id
+        WHERE c.group_id = #{groupId}
+        ORDER BY c.strength DESC, c.popularity DESC, c.name ASC
+    </select>
+
+    <select id="searchByName" resultMap="BaseResultMap">
+        SELECT c.*, g.name AS group_name
+        FROM car c
+        LEFT JOIN car_group g ON c.group_id = g.id
+        WHERE c.name LIKE CONCAT('%', #{keyword}, '%')
+        ORDER BY c.strength DESC, c.popularity DESC, c.name ASC
+    </select>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO car (name, group_id, brand, strength, popularity, image_url, description)
+        VALUES (#{name}, #{groupId}, #{brand}, IFNULL(#{strength}, 0), IFNULL(#{popularity}, 0), #{imageUrl}, #{description})
+    </insert>
+
+    <update id="update">
+        UPDATE car
+        SET name = #{name}, group_id = #{groupId}, brand = #{brand},
+            strength = IFNULL(#{strength}, 0), popularity = IFNULL(#{popularity}, 0),
+            image_url = #{imageUrl}, description = #{description}
+        WHERE id = #{id}
+    </update>
+
+    <delete id="deleteById">
+        DELETE FROM car WHERE id = #{id}
+    </delete>
+
+</mapper>

@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.racingmap.mapper.VisitorStatMapper">
+
+    <resultMap id="BaseResultMap" type="com.racingmap.entity.VisitorStat">
+        <id column="id" property="id"/>
+        <result column="stat_date" property="statDate"/>
+        <result column="pv" property="pv"/>
+        <result column="uv" property="uv"/>
+        <result column="created_at" property="createdAt"/>
+        <result column="updated_at" property="updatedAt"/>
+    </resultMap>
+
+    <select id="findByDate" resultMap="BaseResultMap">
+        SELECT * FROM visitor_stat WHERE stat_date = #{statDate}
+    </select>
+
+    <select id="findRecent" resultMap="BaseResultMap">
+        SELECT * FROM visitor_stat ORDER BY stat_date DESC LIMIT #{limit}
+    </select>
+
+    <insert id="upsert">
+        INSERT INTO visitor_stat (stat_date, pv, uv)
+        VALUES (#{statDate}, #{pv}, #{uv})
+        ON DUPLICATE KEY UPDATE pv = VALUES(pv), uv = VALUES(uv)
+    </insert>
+</mapper>

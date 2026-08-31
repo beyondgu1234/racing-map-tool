@@ -1,0 +1,155 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.racingmap.mapper.ScoreMapper">
+
+    <resultMap id="BaseResultMap" type="com.racingmap.entity.Score">
+        <id column="id" property="id"/>
+        <result column="car_id" property="carId"/>
+        <result column="map_id" property="mapId"/>
+        <result column="tier" property="tier"/>
+        <result column="score_type_id" property="scoreTypeId"/>
+        <result column="best_lap_time" property="bestLapTime"/>
+        <result column="best_score" property="bestScore"/>
+        <result column="comment" property="comment"/>
+        <result column="created_at" property="createdAt"/>
+        <result column="updated_at" property="updatedAt"/>
+        <result column="car_name" property="carName"/>
+        <result column="map_name" property="mapName"/>
+        <result column="map_region" property="mapRegion"/>
+        <result column="group_name" property="groupName"/>
+        <result column="score_type_name" property="scoreTypeName"/>
+        <result column="score_value" property="scoreValue"/>
+        <result column="score_type_color" property="scoreTypeColor"/>
+        <result column="is_high_score" property="isHighScore"/>
+        <result column="is_new_map" property="isNewMap"/>
+        <result column="new_map_bonus" property="newMapBonus"/>
+    </resultMap>
+
+    <sql id="baseSelect">
+        SELECT s.*,
+               c.name AS car_name,
+               m.name AS map_name,
+               m.region AS map_region,
+               g.name AS group_name,
+               st.name AS score_type_name,
+               st.score_value AS score_value,
+               st.color AS score_type_color,
+               st.is_high_score AS is_high_score,
+               IFNULL(sm.is_new_map, 0) AS is_new_map,
+               IFNULL(sm.new_map_bonus, 0) AS new_map_bonus
+        FROM score s
+        LEFT JOIN car c ON s.car_id = c.id
+        LEFT JOIN map m ON s.map_id = m.id
+        LEFT JOIN car_group g ON c.group_id = g.id
+        LEFT JOIN score_type st ON s.score_type_id = st.id
+        LEFT JOIN season_map sm ON sm.map_id = m.id
+          AND sm.season_id = (SELECT id FROM season WHERE is_active = 1 LIMIT 1)
+    </sql>
+
+    <sql id="pairFilter">
+        <foreach collection="pairs" item="item" open="(" separator=" OR " close=")">
+            (s.car_id = #{item.carId} AND s.tier = #{item.tier})
+        </foreach>
+    </sql>
+
+    <select id="findAll" resultMap="BaseResultMap">
+        <include refid="baseSelect"/>
+        ORDER BY c.name ASC, s.tier ASC, st.score_value DESC, m.name ASC
+    </select>
+
+    <select id="findById" resultMap="BaseResultMap">
+        <include refid="baseSelect"/>
+        WHERE s.id = #{id}
+    </select>
+
+    <select id="findByCarIdAndTier" resultMap="BaseResultMap">
+        <include refid="baseSelect"/>
+        WHERE s.car_id = #{carId} AND s.tier = #{tier}
+        ORDER BY st.score_value DESC, m.name ASC
+    </select>
+
+    <select id="findByMapId" resultMap="BaseResultMap">
+        <include refid="baseSelect"/>
+        WHERE s.map_id = #{mapId}
+        ORDER BY st.score_value DESC, c.name ASC, s.tier ASC
+    </select>
+
+    <select id="findAllByPairs" resultMap="BaseResultMap">
+        <include refid="baseSelect"/>
+        WHERE <include refid="pairFilter"/>
+        ORDER BY m.name ASC, c.name ASC, s.tier ASC
+    </select>
+
+    <select id="findHighScoreByPairs" resultMap="BaseResultMap">
+        <include refid="baseSelect"/>
+        WHERE st.is_high_score = 1 AND <include refid="pairFilter"/>
+        ORDER BY st.score_value DESC, m.name ASC
+    </select>
+
+    <select id="findByCarIdMapIdTier" resultMap="BaseResultMap">
+        <include refid="baseSelect"/>
+        WHERE s.car_id = #{carId} AND s.map_id = #{mapId} AND s.tier = #{tier}
+    </select>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO score (car_id, map_id, tier, score_type_id, best_lap_time, best_score, comment)
+        VALUES (#{carId}, #{mapId}, IFNULL(#{tier}, 0), #{scoreTypeId}, #{bestLapTime}, #{bestScore}, #{comment})
+    </insert>
+
+    <insert id="upsert">
+        INSERT INTO score (car_id, map_id, tier, score_type_id, best_lap_time, best_score, comment)
+        VALUES (#{carId}, #{mapId}, IFNULL(#{tier}, 0), #{scoreTypeId}, #{bestLapTime}, #{bestScore}, #{comment})
+        ON DUPLICATE KEY UPDATE
+            score_type_id = VALUES(score_type_id),
+            best_lap_time = VALUES(best_lap_time),
+            best_score = VALUES(best_score),
+            comment = VALUES(comment)
+    </insert>
+
+    <update id="update">
+        UPDATE score
+        SET car_id = #{carId}, map_id = #{mapId}, tier = IFNULL(#{tier}, 0),
+            score_type_id = #{scoreTypeId},
+            best_lap_time = #{bestLapTime},
+            best_score = #{bestScore},
+            comment = #{comment}
+        WHERE id = #{id}
+    </update>
+
+    <update id="updateScoreTypeByIds">
+        UPDATE score SET score_type_id = #{scoreTypeId} WHERE id IN
+        <foreach collection="ids" item="id" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </update>
+
+    <update id="updateScoreTypeByMapIds">
+        UPDATE score SET score_type_id = #{scoreTypeId} WHERE map_id IN
+        <foreach collection="mapIds" item="mapId" open="(" separator="," close=")">
+            #{mapId}
+        </foreach>
+        AND score_type_id != #{scoreTypeId}
+    </update>
+
+    <update id="updateScoreTypeByMapIdsNotIn">
+        UPDATE score SET score_type_id = #{toTypeId}
+        WHERE score_type_id = #{fromTypeId}
+        <if test="mapIds != null and mapIds.size() > 0">
+            AND map_id NOT IN
+            <foreach collection="mapIds" item="mapId" open="(" separator="," close=")">
+                #{mapId}
+            </foreach>
+        </if>
+    </update>
+
+    <delete id="deleteById">
+        DELETE FROM score WHERE id = #{id}
+    </delete>
+
+    <delete id="deleteByIds">
+        DELETE FROM score WHERE id IN
+        <foreach collection="ids" item="id" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </delete>
+</mapper>

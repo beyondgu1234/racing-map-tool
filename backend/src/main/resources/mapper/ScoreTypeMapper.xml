@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.racingmap.mapper.ScoreTypeMapper">
+
+    <resultMap id="BaseResultMap" type="com.racingmap.entity.ScoreType">
+        <id column="id" property="id"/>
+        <result column="name" property="name"/>
+        <result column="score_value" property="scoreValue"/>
+        <result column="color" property="color"/>
+        <result column="is_high_score" property="isHighScore"/>
+        <result column="sort_order" property="sortOrder"/>
+        <result column="created_at" property="createdAt"/>
+        <result column="updated_at" property="updatedAt"/>
+    </resultMap>
+
+    <select id="findAll" resultMap="BaseResultMap">
+        SELECT * FROM score_type ORDER BY score_value DESC, sort_order ASC
+    </select>
+
+    <select id="findById" resultMap="BaseResultMap">
+        SELECT * FROM score_type WHERE id = #{id}
+    </select>
+
+    <select id="findByName" resultMap="BaseResultMap">
+        SELECT * FROM score_type WHERE name = #{name} LIMIT 1
+    </select>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO score_type (name, score_value, color, is_high_score, sort_order)
+        VALUES (#{name}, #{scoreValue}, #{color}, #{isHighScore}, #{sortOrder})
+    </insert>
+
+    <update id="update">
+        UPDATE score_type
+        SET name = #{name}, score_value = #{scoreValue}, color = #{color},
+            is_high_score = #{isHighScore}, sort_order = #{sortOrder}
+        WHERE id = #{id}
+    </update>
+
+    <delete id="deleteById">
+        DELETE FROM score_type WHERE id = #{id}
+    </delete>
+
+</mapper>

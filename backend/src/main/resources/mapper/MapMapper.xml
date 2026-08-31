@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.racingmap.mapper.MapMapper">
+
+    <resultMap id="BaseResultMap" type="com.racingmap.entity.GameMap">
+        <id column="id" property="id"/>
+        <result column="name" property="name"/>
+        <result column="region" property="region"/>
+        <result column="description" property="description"/>
+        <result column="image_url" property="imageUrl"/>
+        <result column="created_at" property="createdAt"/>
+        <result column="updated_at" property="updatedAt"/>
+    </resultMap>
+
+    <select id="findAll" resultMap="BaseResultMap">
+        SELECT * FROM `map` ORDER BY name ASC
+    </select>
+
+    <select id="findById" resultMap="BaseResultMap">
+        SELECT * FROM `map` WHERE id = #{id}
+    </select>
+
+    <select id="findByName" resultMap="BaseResultMap">
+        SELECT * FROM `map` WHERE name = #{name} LIMIT 1
+    </select>
+
+    <select id="findByNameAndRegion" resultMap="BaseResultMap">
+        SELECT * FROM `map` WHERE name = #{name} AND region = #{region} LIMIT 1
+    </select>
+
+    <select id="searchByName" resultMap="BaseResultMap">
+        SELECT * FROM `map` WHERE name LIKE CONCAT('%', #{keyword}, '%') ORDER BY name ASC
+    </select>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO `map` (name, region, description, image_url)
+        VALUES (#{name}, #{region}, #{description}, #{imageUrl})
+    </insert>
+
+    <update id="update">
+        UPDATE `map`
+        SET name = #{name}, region = #{region}, description = #{description}, image_url = #{imageUrl}
+        WHERE id = #{id}
+    </update>
+
+    <delete id="deleteById">
+        DELETE FROM `map` WHERE id = #{id}
+    </delete>
+
+</mapper>

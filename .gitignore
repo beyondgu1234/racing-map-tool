@@ -1,0 +1,31 @@
+# Node
+node_modules/
+dist/
+
+# Java / Maven 构建产物
+backend/target/
+
+# 运行日志与 PID
+logs/
+*.log
+*.pid
+
+# Python
+__pycache__/
+*.pyc
+
+# IDE
+.vscode/
+.idea/
+
+# 环境与密钥
+.env
+.env.local
+*.local
+
+# 敏感/本地配置:含数据库密码,不上传
+backend/src/main/resources/application.yml
+
+# 数据库备份:含业务数据与账号信息,不上传
+sql/racingdb_full_*.sql
+sql/racingdb_data_*.sql
